@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخول — SecureAware</title>
+<link rel="stylesheet" href="../css/output.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="toasts" class="toast-container"></div>
+
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🛡</div>
+      <div class="auth-title">SecureAware</div>
+      <div class="auth-sub">منصة قياس الوعي الأمني للموظفين</div>
+    </div>
+
+    <!-- Step 1: Email -->
+    <div id="step-email">
+      <div class="form-group">
+        <label class="form-label">البريد الإلكتروني</label>
+        <input type="email" class="form-input" id="inp-email" placeholder="you@company.com">
+      </div>
+      <div class="otp-hint">
+        <span>📧</span>
+        <span>سيُرسل رمز التحقق OTP إلى بريدك. الرمز صالح لمدة 10 دقائق.</span>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" id="btn-send" onclick="handleSendOTP()">
+        إرسال رمز التحقق
+      </button>
+    </div>
+
+    <!-- Step 2: OTP -->
+    <div id="step-otp" style="display:none">
+      <div class="otp-hint" style="margin-bottom:1.25rem">
+        <span>✅</span>
+        <span>تم إرسال الرمز إلى <strong id="show-email"></strong></span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">رمز التحقق (OTP)</label>
+        <input type="text" class="form-input" id="inp-otp" maxlength="6"
+          placeholder="123456"
+          style="letter-spacing:0.3em;font-family:'JetBrains Mono',monospace;font-size:1.4rem;text-align:center"
+          onkeydown="if(event.key==='Enter') handleVerifyOTP()">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" id="btn-verify" onclick="handleVerifyOTP()">
+        تحقق والدخول ←
+      </button>
+      <button class="btn btn-outline" style="width:100%;justify-content:center;margin-top:0.625rem" onclick="resetToEmail()">
+        تغيير البريد
+      </button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { sendOTP, verifyOTP, getCurrentUser } from '../js/auth.js'
+import { toast } from '../js/utils.js'
+
+// إذا كان المستخدم مسجلاً دخوله بالفعل، وجّهه للرئيسية
+const user = await getCurrentUser()
+if (user) window.location.href = '../index.html'
+
+window.handleSendOTP = async function() {
+  const email = document.getElementById('inp-email').value.trim()
+  if (!email || !email.includes('@')) return toast('أدخل بريدًا إلكترونيًا صحيحًا', 'error')
+
+  const btn = document.getElementById('btn-send')
+  btn.disabled = true; btn.textContent = 'جارٍ الإرسال...'
+
+  try {
+    await sendOTP(email)
+    document.getElementById('show-email').textContent = email
+    document.getElementById('step-email').style.display = 'none'
+    document.getElementById('step-otp').style.display = 'block'
+    document.getElementById('inp-otp').focus()
+    toast('تم إرسال الرمز بنجاح ✓', 'success')
+  } catch(e) {
+    toast('خطأ: ' + e.message, 'error')
+    btn.disabled = false; btn.textContent = 'إرسال رمز التحقق'
+  }
+}
+
+window.handleVerifyOTP = async function() {
+  const email = document.getElementById('inp-email').value.trim()
+  const token = document.getElementById('inp-otp').value.trim()
+  if (!token || token.length < 6) return toast('أدخل رمز مكون من 6 أرقام', 'error')
+
+  const btn = document.getElementById('btn-verify')
+  btn.disabled = true; btn.textContent = 'جارٍ التحقق...'
+
+  try {
+    await verifyOTP(email, token)
+    toast('تم تسجيل الدخول بنجاح! 🎉', 'success')
+    setTimeout(() => window.location.href = '../index.html', 800)
+  } catch(e) {
+    toast('الرمز غير صحيح أو منتهي الصلاحية', 'error')
+    btn.disabled = false; btn.textContent = 'تحقق والدخول ←'
+  }
+}
+
+window.resetToEmail = function() {
+  document.getElementById('step-email').style.display = 'block'
+  document.getElementById('step-otp').style.display = 'none'
+  document.getElementById('btn-send').disabled = false
+  document.getElementById('btn-send').textContent = 'إرسال رمز التحقق'
+  document.getElementById('inp-otp').value = ''
+}
+</script>
+</body>
+</html>
